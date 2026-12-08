@@ -1,0 +1,38 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 设计模式结构图：模板方法模式（提交流程）
+abstract class AbstractSubmitFlow<C, R> <<AbstractClass>> {
+  + submit(C ctx) R
+  # prepare(C ctx)
+  # execute(C ctx) R
+  # complete(C ctx, R result)
+}
+class HomeworkSubmitFlow <<ConcreteClass>> {
+  # prepare(HomeworkSubmitContext) void
+  # execute(HomeworkSubmitContext) Void
+}
+class QuizSubmitFlow <<ConcreteClass>> {
+  # prepare(QuizSubmitContext) void
+  # execute(QuizSubmitContext) Map
+  # complete(QuizSubmitContext, Map) void
+}
+class HomeworkSubmitContext <<Context>>
+class QuizSubmitContext <<Context>>
+
+AbstractSubmitFlow <|-- HomeworkSubmitFlow
+AbstractSubmitFlow <|-- QuizSubmitFlow
+HomeworkSubmitFlow ..> HomeworkSubmitContext
+QuizSubmitFlow ..> QuizSubmitContext
+note bottom of AbstractSubmitFlow
+  submit() 固定三步：prepare → execute → complete
+  子类只实现差异部分，公共骨架不重复
+  （对应业务规则 H-03/H-04/Q-04/Q-06）
+end note
+@enduml

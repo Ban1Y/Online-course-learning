@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 设计模式结构图：建造者模式（试卷视图组装）
+class QuizPaper <<Product>> {
+  - Quiz quiz
+  - List<Question> questions
+  - int remainingSeconds
+  + getQuiz() Quiz
+  + getQuestions() List<Question>
+  + getRemainingSeconds() int
+  + builder() Builder
+}
+class Builder <<Builder>> {
+  - Quiz quiz
+  - List<Question> questions
+  - int remainingSeconds
+  + quiz(Quiz) Builder
+  + questions(List<Question>) Builder
+  + remainingSeconds(int) Builder
+  + build() QuizPaper
+}
+class QuizServiceImpl <<Director>> {
+  + paper(Long quizId) Map
+}
+
+QuizServiceImpl ..> Builder : 链式组装
+Builder ..> QuizPaper : build()
+note right of Builder
+  三个字段都可能缺省（未开考时 remainingSeconds 为 null），
+  build() 里统一兜底：questions 复制为不可变列表、剩余秒数不为负
+  避免出现「构造到一半」的半成品对象
+end note
+@enduml

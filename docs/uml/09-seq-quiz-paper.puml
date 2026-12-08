@@ -1,0 +1,22 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 顺序图：学生取卷（开始计时）
+actor 学生 as S
+participant "QuizController" as C
+participant "QuizServiceImpl" as Svc
+participant "QuizSessionRegistry" as R
+database "t_question" as DB
+
+S -> C : GET /api/quizzes/{id}
+C -> Svc : paper(id)
+Svc -> DB : 查试卷 + 题目（answer 被 @JsonIgnore 屏蔽）
+Svc -> R : startIfAbsent(quizId, studentId, now)
+R --> Svc : 实际开考时间（刷新不重置）
+Svc -> Svc : Builder 组装 QuizPaper
+Svc --> C : {quiz, questions, remainingSeconds}
+C --> S : 200 试卷
+@enduml

@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 活动图：作业提交与批改流程
+|学生|
+start
+:进入课程详情;
+:查看作业列表;
+if (是否已选课?) then (否)
+  :提示先选课;
+  stop
+else (是)
+endif
+if (是否超过截止时间?) then (是)
+  :前端置灰提交按钮  后端仍返回 400;
+  stop
+else (否)
+endif
+:填写答案 / 上传附件;
+:POST /homeworks/{id}/submit;
+|#AntiqueWhite|系统|
+:校验课程归属与截止时间;
+if (已有提交记录?) then (是)
+  :覆盖内容, 状态回待批改, 清空旧分;
+else (否)
+  :新增提交记录;
+endif
+|教师|
+:查看提交列表;
+:打分 + 评语;
+:PUT /submits/{id}/grade;
+|系统|
+:更新 status=1 / graded_at;
+|学生|
+:看到成绩与评语;
+stop
+@enduml

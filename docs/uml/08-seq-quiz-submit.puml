@@ -1,0 +1,33 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 顺序图：学生交卷与自动判分
+actor 学生 as S
+participant "QuizController" as C
+participant "QuizServiceImpl" as Svc
+participant "QuizSubmitFlow" as F
+participant "SubmitCheckChain" as Chain
+participant "GradingStrategyFactory" as GF
+database "t_quiz_record" as DB
+
+S -> C : POST /api/quizzes/{id}/submit
+C -> Svc : submit(quizId, form)
+Svc -> F : submit(QuizSubmitContext)
+F -> F : prepare(ctx)：查试卷 / 题库 / 选课 / 开考时间
+F -> Chain : doCheck(ctx)
+Chain -> Chain : 1 NotSubmittedCheck 重复交卷
+Chain -> Chain : 2 TimeLimitCheck 服务端限时
+Chain -> Chain : 3 AnswerIntegrityCheck 题目与选项
+Chain --> F : 全部通过 或 BizException(400)
+F -> GF : strategyFor(question)
+GF --> F : SingleChoiceGradingStrategy
+F -> F : 逐题判分，累计 score / correctCount
+F -> DB : insert t_quiz_record（answers_json 明细）
+F -> F : complete()：registry.clear()
+F --> Svc : {score,totalScore,correctCount,questionCount}
+Svc --> C : Map
+C --> S : 200 成绩
+@enduml

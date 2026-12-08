@@ -1,0 +1,37 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 顺序图：学生提交作业（含覆盖提交）
+actor 学生 as S
+participant "HomeworkController" as C
+participant "HomeworkServiceImpl" as Svc
+participant "HomeworkSubmitFlow  (Template Method)" as F
+participant "CourseServiceImpl" as CS
+database "t_homework_submit" as DB
+
+S -> C : POST /api/homeworks/{id}/submit
+C -> Svc : submit(id, form)
+Svc -> F : submit(HomeworkSubmitContext)
+F -> F : prepare(ctx)
+F -> CS : requireMyCourse(homework.courseId)
+CS --> F : 课程（未选课抛 403）
+F -> F : 截止时间判定
+alt 超过 deadline
+  F --> Svc : BizException(400 作业已截止)
+  Svc --> C : 异常
+  C --> S : 400 业务提示
+else 截止前
+  F -> DB : select homework_id + student_id
+  alt 已提交过
+    F -> DB : update 覆盖内容 / 状态回 0 / 清空分数评语
+  else 首次提交
+    F -> DB : insert 新提交
+  end
+  F --> Svc : 完成
+  Svc --> C : void
+  C --> S : 200 {code:0}
+end
+@enduml

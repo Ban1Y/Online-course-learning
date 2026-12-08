@@ -1,0 +1,43 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 后端B设计模式结构总览
+class AbstractSubmitFlow
+class HomeworkSubmitFlow
+class QuizSubmitFlow
+class QuestionGradingStrategy
+class SingleChoiceGradingStrategy
+class GradingStrategyFactory
+class SubmitCheck
+class NotSubmittedCheck
+class TimeLimitCheck
+class AnswerIntegrityCheck
+class SubmitCheckChain
+class QuizSessionRegistry
+class QuizPaper
+class Builder
+
+AbstractSubmitFlow <|-- HomeworkSubmitFlow
+AbstractSubmitFlow <|-- QuizSubmitFlow
+QuestionGradingStrategy <|.. SingleChoiceGradingStrategy
+GradingStrategyFactory o-- QuestionGradingStrategy
+SubmitCheck <|.. NotSubmittedCheck
+SubmitCheck <|.. TimeLimitCheck
+SubmitCheck <|.. AnswerIntegrityCheck
+SubmitCheckChain o-- SubmitCheck
+QuizPaper ..> Builder
+QuizSubmitFlow ..> SubmitCheckChain
+QuizSubmitFlow ..> GradingStrategyFactory
+QuizSubmitFlow ..> QuizSessionRegistry
+note right of QuizSubmitFlow
+  一次交卷串起 4 种模式：
+  模板方法定骨架 → 责任链做校验
+  → 策略做判分 → 单例提供开考时间
+end note
+@enduml

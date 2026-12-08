@@ -1,0 +1,122 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+!pragma layout smetana
+title 领域模型类图（后端A+B 合并）
+hide circle
+skinparam classAttributeIconSize 0
+
+class User {
+  - Long id
+  - String username
+  - String password
+  - String realName
+  - String role
+  + isTeacher() boolean
+}
+
+class Course {
+  - Long id
+  - String title
+  - String description
+  - Long teacherId
+  - Integer status
+  - Integer studentCount
+}
+
+class Lesson {
+  - Long id
+  - Long courseId
+  - String title
+  - String videoUrl
+  - Integer duration
+  - Integer sortOrder
+}
+
+class Enroll {
+  - Long id
+  - Long courseId
+  - Long studentId
+}
+
+class Progress {
+  - Long id
+  - Long courseId
+  - Long studentId
+  - Long lessonId
+  - Integer watchedSeconds
+  - Integer finished
+}
+
+class Homework {
+  - Long id
+  - Long courseId
+  - String title
+  - String content
+  - LocalDateTime deadline
+  - Integer submitCount
+}
+
+class HomeworkSubmit {
+  - Long id
+  - Long homeworkId
+  - Long studentId
+  - String content
+  - String fileUrl
+  - BigDecimal score
+  - String comment
+  - Integer status
+  - LocalDateTime submittedAt
+  - LocalDateTime gradedAt
+}
+
+class Quiz {
+  - Long id
+  - Long courseId
+  - String title
+  - Integer duration
+  - Integer totalScore
+  - Integer questionCount
+}
+
+class Question {
+  - Long id
+  - Long quizId
+  - String content
+  - String optionA
+  - String optionB
+  - String optionC
+  - String optionD
+  - String answer
+  - Integer score
+  - Integer sortOrder
+}
+
+class QuizRecord {
+  - Long id
+  - Long quizId
+  - Long studentId
+  - Integer score
+  - Integer totalScore
+  - Integer correctCount
+  - String answersJson
+  - LocalDateTime submittedAt
+}
+
+User "1" -- "0..*" Course : 讲授 >
+User "1" -- "0..*" Enroll : 选课 >
+Course "1" -- "0..*" Enroll
+Course "1" -- "0..*" Lesson : 包含 >
+Course "1" -- "0..*" Progress
+Lesson "1" -- "0..*" Progress
+Course "1" -- "0..*" Homework : 布置 >
+Homework "1" -- "0..*" HomeworkSubmit : 收到 >
+Course "1" -- "0..*" Quiz : 组织 >
+Quiz "1" -- "1..*" Question : 组成 >
+Quiz "1" -- "0..*" QuizRecord
+User "1" -- "0..*" HomeworkSubmit : 提交 >
+User "1" -- "0..*" QuizRecord : 作答 >
+@enduml

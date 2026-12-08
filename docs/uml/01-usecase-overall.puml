@@ -1,0 +1,56 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+left to right direction
+skinparam packageStyle rectangle
+actor 学生 as S
+actor 教师 as T
+
+rectangle 在线课程学习系统 {
+  usecase "登录 / 退出" as UC01
+  usecase "浏览课程列表" as UC02
+  usecase "查看课程详情" as UC03
+  usecase "选课 / 退课" as UC04
+  usecase "观看课时并记录进度" as UC05
+  usecase "提交作业" as UC06
+  usecase "查看作业与成绩" as UC07
+  usecase "参加在线测试" as UC08
+  usecase "查看测试成绩" as UC09
+  usecase "管理课程" as UC10
+  usecase "管理课时与附件" as UC11
+  usecase "发布 / 修改作业" as UC12
+  usecase "批改作业" as UC13
+  usecase "发布 / 修改测试" as UC14
+  usecase "查看测试成绩统计" as UC15
+}
+
+S --> UC01
+S --> UC02
+S --> UC03
+S --> UC04
+S --> UC05
+S --> UC06
+S --> UC07
+S --> UC08
+S --> UC09
+
+T --> UC01
+T --> UC10
+T --> UC11
+T --> UC12
+T --> UC13
+T --> UC14
+T --> UC15
+
+UC04 .> UC01 : <<include>>
+UC05 .> UC04 : <<include>>
+UC06 .> UC04 : <<include>>
+UC08 .> UC04 : <<include>>
+UC07 .> UC06 : <<extend>>
+UC09 .> UC08 : <<extend>>
+UC13 .> UC12 : <<include>>
+UC15 .> UC14 : <<include>>
+@enduml

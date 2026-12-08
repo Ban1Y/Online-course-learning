@@ -1,0 +1,42 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 设计模式结构图：策略模式（判分规则）
+interface QuestionGradingStrategy <<Strategy>> {
+  + name() String
+  + supports(Question) boolean
+  + grade(Question, String) int
+}
+class SingleChoiceGradingStrategy <<ConcreteStrategy>> {
+  + name() String
+  + supports(Question) boolean
+  + grade(Question, String) int
+}
+class GradingStrategyFactory <<Context / Factory>> {
+  - List<QuestionGradingStrategy> strategies
+  + strategyFor(Question) QuestionGradingStrategy
+}
+class QuizSubmitFlow <<Client>> {
+  # execute(QuizSubmitContext) Map
+}
+
+QuestionGradingStrategy <|.. SingleChoiceGradingStrategy
+GradingStrategyFactory o-- "*" QuestionGradingStrategy : 注入全部策略
+QuizSubmitFlow ..> GradingStrategyFactory : 按题型取策略
+note bottom of SingleChoiceGradingStrategy
+  去掉首尾空格、忽略大小写比较选项字母
+  答错或未作答记 0 分，答对得该题满分
+end note
+note right of GradingStrategyFactory
+  新增题型（多选/判断/填空）时：
+  1. 新增一个 @Component 策略实现
+  2. 工厂无需修改，Spring 自动注入
+  → 满足开闭原则
+end note
+@enduml

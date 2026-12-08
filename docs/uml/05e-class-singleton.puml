@@ -1,0 +1,31 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 设计模式结构图：单例 + 注册表（开考时间）
+class QuizSessionRegistry <<Singleton Bean>> {
+  - Map<String, LocalDateTime> startedAt
+  + startIfAbsent(Long, Long, LocalDateTime) LocalDateTime
+  + startTime(Long, Long) Optional
+  + clear(Long, Long)
+}
+class QuizServiceImpl <<Client>> {
+  + paper(Long quizId) Map
+}
+class QuizSubmitFlow <<Client>> {
+  # complete(QuizSubmitContext, Map) void
+}
+
+QuizServiceImpl ..> QuizSessionRegistry : 取卷时登记开考时间
+QuizSubmitFlow ..> QuizSessionRegistry : 交卷成功后清理
+note bottom of QuizSessionRegistry
+  @Component 默认单例，全局唯一实例；
+  key = quizId + ":" + studentId；
+  computeIfAbsent 保证「首次取卷时间」不被刷新覆盖
+end note
+@enduml

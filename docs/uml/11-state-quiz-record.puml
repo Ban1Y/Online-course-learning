@@ -1,0 +1,15 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 状态图：在线测试作答状态
+[*] --> 未开始
+未开始 --> 答题中 : 取卷(GET /quizzes/{id})  记录开考时间
+答题中 --> 答题中 : 刷新页面  (限时按服务端开考时间计算)
+答题中 --> 已交卷 : 提交通过责任链校验
+答题中 --> 超时失效 : 交卷时已超过  时长+15秒宽限
+已交卷 --> [*] : 生成成绩与作答明细
+超时失效 --> [*]
+@enduml

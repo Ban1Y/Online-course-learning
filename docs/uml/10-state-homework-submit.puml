@@ -1,0 +1,17 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 状态图：学生作业提交状态
+[*] --> 未提交
+未提交 --> 待批改 : 截止前首次提交
+待批改 --> 已批改 : 教师打分
+待批改 --> 待批改 : 截止前覆盖提交  (清空分数与评语)
+已批改 --> 待批改 : 截止前重新提交  (评分失效)
+未提交 --> 已锁定 : 超过截止时间
+待批改 --> 已锁定 : 超过截止时间
+已批改 --> [*]
+已锁定 --> [*]
+@enduml

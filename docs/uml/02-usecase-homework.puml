@@ -1,0 +1,36 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+left to right direction
+actor 学生 as S
+actor 教师 as T
+
+rectangle 作业子系统 {
+  usecase "查看课程作业列表" as H1
+  usecase "提交 / 覆盖提交作业" as H2
+  usecase "上传作业附件" as H3
+  usecase "查看我的提交与成绩" as H4
+  usecase "布置作业" as H5
+  usecase "修改作业" as H6
+  usecase "删除作业" as H7
+  usecase "查看提交列表" as H8
+  usecase "批改打分与评语" as H9
+  usecase "校验截止时间" as H10
+}
+
+S --> H1
+S --> H2
+S --> H4
+H2 --> H3 : <<extend>>
+H2 .> H10 : <<include>>
+
+T --> H5
+T --> H6
+T --> H7
+T --> H8
+T --> H9
+H9 .> H8 : <<include>>
+@enduml

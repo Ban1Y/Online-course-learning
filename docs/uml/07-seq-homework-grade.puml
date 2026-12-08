@@ -1,0 +1,27 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+title 顺序图：教师批改作业
+actor 教师 as T
+participant "HomeworkController" as C
+participant "HomeworkServiceImpl" as Svc
+participant "CourseServiceImpl" as CS
+database "t_homework_submit" as DB
+
+T -> C : PUT /api/submits/{id}/grade
+C -> Svc : grade(submitId, form)
+Svc -> DB : selectById(submitId)
+Svc -> DB : selectById(homeworkId)
+Svc -> CS : requireMyCourse(courseId)
+CS --> Svc : 校验教师归属
+Svc -> DB : update score / comment / status=1 / graded_at
+Svc --> C : void
+C --> T : 200 {code:0}
+note right of Svc
+  未批改的提交在列表里 status=0，
+  批改后学生端 myStatus 变为 2
+end note
+@enduml

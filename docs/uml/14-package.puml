@@ -1,0 +1,59 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+!pragma layout smetana
+title 包图：com.example.course 结构
+skinparam packageStyle rectangle
+
+package "com.example.course" {
+  package "common" {
+    [Result]
+    [PageResult]
+    [BizException]
+    [GlobalExceptionHandler]
+    [UserContext]
+    [RequireRole]
+  }
+  package "config" {
+    [WebMvcConfig]
+    [MybatisPlusConfig]
+    [OpenApiConfig]
+  }
+  package "security" {
+    [JwtUtil]
+    [LoginInterceptor]
+  }
+  package "controller" {
+    [Auth/Course/Lesson/Enroll]
+    [Homework/Quiz/Upload]
+  }
+  package "service" {
+    [接口 + impl]
+  }
+  package "pattern" {
+    [grading 策略]
+    [validation 责任链]
+    [flow 模板方法]
+    [paper Builder]
+  }
+  package "mapper" {
+    [10 个 BaseMapper]
+  }
+  package "entity" {
+    [10 个实体]
+  }
+  package "dto" {
+    [请求/响应对象]
+  }
+}
+
+common <-- controller
+service <-- controller
+pattern <-- service
+mapper <-- service
+entity <-- service
+dto <-- controller
+@enduml

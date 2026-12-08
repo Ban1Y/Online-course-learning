@@ -1,0 +1,53 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+title 设计模式结构图：责任链模式（交卷校验）
+interface SubmitCheck <<Handler>> {
+  + rule() String
+  + check(QuizSubmitContext) void
+}
+class SubmitCheckChain <<Chain>> {
+  - List<SubmitCheck> checks
+  + doCheck(QuizSubmitContext) void
+  + ruleNames() List<String>
+}
+class NotSubmittedCheck <<ConcreteHandler>> {
+  + rule() String
+  + check(QuizSubmitContext) void
+}
+class TimeLimitCheck <<ConcreteHandler>> {
+  - GRACE_SECONDS: long
+  + rule() String
+  + check(QuizSubmitContext) void
+}
+class AnswerIntegrityCheck <<ConcreteHandler>> {
+  + rule() String
+  + check(QuizSubmitContext) void
+}
+class QuizSubmitContext <<Context>> {
+  - Long quizId
+  - Long studentId
+  - QuizSubmitForm form
+  - LocalDateTime now
+  - LocalDateTime startedAt
+  - QuizRecord existingRecord
+}
+
+SubmitCheck <|.. NotSubmittedCheck
+SubmitCheck <|.. TimeLimitCheck
+SubmitCheck <|.. AnswerIntegrityCheck
+SubmitCheckChain o-- "*" SubmitCheck
+QuizSubmitFlow ..> SubmitCheckChain
+SubmitCheck ..> QuizSubmitContext
+note right of SubmitCheckChain
+  @Order(10)(20)(30) 决定链上顺序：
+  先判断能不能交，再判断交得对不对
+  任一节点抛 BizException 即中断，后续节点不再执行
+end note
+@enduml

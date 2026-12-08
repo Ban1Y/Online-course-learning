@@ -1,0 +1,36 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam backgroundColor #FFFFFF
+
+left to right direction
+actor 学生 as S
+actor 教师 as T
+
+rectangle 测试子系统 {
+  usecase "查看课程测试列表" as Q1
+  usecase "开始答题（取卷）" as Q2
+  usecase "提交答卷" as Q3
+  usecase "查看我的成绩与作答明细" as Q4
+  usecase "创建测试（含题目）" as Q5
+  usecase "修改测试" as Q6
+  usecase "删除测试" as Q7
+  usecase "查看成绩统计" as Q8
+  usecase "服务端限时校验" as Q9
+  usecase "自动判分" as Q10
+}
+
+S --> Q1
+S --> Q2
+S --> Q3
+S --> Q4
+Q2 .> Q9 : <<include>>
+Q3 .> Q9 : <<include>>
+Q3 .> Q10 : <<include>>
+
+T --> Q5
+T --> Q6
+T --> Q7
+T --> Q8
+@enduml
