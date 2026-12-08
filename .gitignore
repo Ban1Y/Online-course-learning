@@ -1,0 +1,27 @@
+# 后端
+**/target/
+*.class
+*.jar
+*.log
+
+# 前端
+**/node_modules/
+**/dist/
+
+# 上传的视频与附件不进仓库
+online-course-backend/uploads/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.settings/
+.classpath
+.project
+
+# 本地工具数据（含会话记忆，跟项目代码无关，也不需要交给老师）
+.workbuddy/
+
+# 系统
+.DS_Store
+Thumbs.db

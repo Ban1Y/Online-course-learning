@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: online-course-backend
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/online_course?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    # TODO 换成自己电脑上的 MySQL 账号密码
+    username: root
+    password: "1234"
+
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 520MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发阶段打印 SQL，上线关掉
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+    banner: false
+
+# 自定义配置
+app:
+  jwt:
+    # HS256 要求密钥长度 >= 32 字节，上线务必更换
+    secret: online-course-demo-secret-key-please-change-in-production-2026
+    # token 有效期：24 小时
+    expire-seconds: 86400
+  upload:
+    # 文件存放目录，相对项目根目录
+    dir: ./uploads
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+
+logging:
+  level:
+    com.example.course: debug
