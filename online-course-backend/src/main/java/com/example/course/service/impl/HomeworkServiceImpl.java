@@ -1,28 +1,38 @@
 package com.example.course.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.example.course.common.BizException;
+import com.example.course.common.UserContext;
 import com.example.course.dto.GradeForm;
 import com.example.course.dto.HomeworkForm;
 import com.example.course.dto.SubmitForm;
 import com.example.course.entity.Homework;
 import com.example.course.entity.HomeworkSubmit;
-import com.example.course.mapper.EnrollMapper;
+import com.example.course.entity.User;
 import com.example.course.mapper.HomeworkMapper;
 import com.example.course.mapper.HomeworkSubmitMapper;
 import com.example.course.mapper.UserMapper;
+import com.example.course.pattern.flow.HomeworkSubmitContext;
+import com.example.course.pattern.flow.HomeworkSubmitFlow;
 import com.example.course.service.CourseService;
 import com.example.course.service.HomeworkService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * 作业模块骨架 —— 待后端B实现
+ * 作业模块（后端 B）
  *
- * 依赖已经注入好了，B 只需要把每个方法里的 throw 换成真正的业务逻辑。
- * 实现要点见各方法注释，数据库表：t_homework / t_homework_submit。
+ * <p>职责：作业的增删改查 + 学生提交（委托 HomeworkSubmitFlow）+ 教师批改。
+ * 设计上本类只做"编排 + 查询"，真正的提交算法在模板方法里，判分链路与事务边界都不在这里。</p>
+ *
+ * <p>//@UseCase:UC003（作业发布与提交）</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -30,64 +40,147 @@ public class HomeworkServiceImpl implements HomeworkService {
 
     private final HomeworkMapper homeworkMapper;
     private final HomeworkSubmitMapper homeworkSubmitMapper;
-    private final EnrollMapper enrollMapper;
     private final UserMapper userMapper;
     private final CourseService courseService;
+    private final HomeworkSubmitFlow homeworkSubmitFlow;
 
     @Override
     public List<Homework> listByCourse(Long courseId) {
-        // TODO 后端B：按 course_id 查作业，按 deadline 升序
-        //            学生还要查自己的提交记录，填充 myStatus / myScore
-        // 暂时返回空列表，保证前端课程详情页能正常渲染（不弹错误提示）
-        return List.of();
+        List<Homework> list = homeworkMapper.selectList(Wrappers.<Homework>lambdaQuery()
+                .eq(Homework::getCourseId, courseId)
+                .orderByAsc(Homework::getDeadline)
+                .orderByDesc(Homework::getCreatedAt));
+        if (list.isEmpty() || UserContext.isTeacher()) {
+            return list;
+        }
+
+        // 学生视角：一次查出本人对这些作业的提交，避免逐条查询
+        List<Long> homeworkIds = list.stream().map(Homework::getId).toList();
+        Map<Long, HomeworkSubmit> submitMap = homeworkSubmitMapper.selectList(
+                        Wrappers.<HomeworkSubmit>lambdaQuery()
+                                .eq(HomeworkSubmit::getStudentId, UserContext.userId())
+                                .in(HomeworkSubmit::getHomeworkId, homeworkIds))
+                .stream().collect(Collectors.toMap(HomeworkSubmit::getHomeworkId, s -> s, (a, b) -> a));
+
+        for (Homework homework : list) {
+            HomeworkSubmit submit = submitMap.get(homework.getId());
+            if (submit == null) {
+                homework.setMyStatus(0);
+            } else if (submit.getStatus() != null && submit.getStatus() == 1) {
+                homework.setMyStatus(2);
+                homework.setMyScore(submit.getScore());
+            } else {
+                homework.setMyStatus(1);
+            }
+        }
+        return list;
     }
 
     @Override
     public Long create(Long courseId, HomeworkForm form) {
-        // TODO 后端B：courseService.requireMyCourse(courseId) 校验归属后 insert
-        throw todo("发布作业");
+        courseService.requireMyCourse(courseId);
+
+        Homework homework = new Homework();
+        homework.setCourseId(courseId);
+        homework.setTitle(form.getTitle());
+        homework.setContent(form.getContent());
+        homework.setDeadline(form.getDeadline());
+        homeworkMapper.insert(homework);
+        return homework.getId();
     }
 
     @Override
     public void update(Long homeworkId, HomeworkForm form) {
-        // TODO 后端B：查作业 -> 用 homework.getCourseId() 走 requireMyCourse 校验 -> updateById
-        throw todo("编辑作业");
+        Homework homework = requireHomework(homeworkId);
+        courseService.requireMyCourse(homework.getCourseId());
+
+        homework.setTitle(form.getTitle());
+        homework.setContent(form.getContent());
+        homework.setDeadline(form.getDeadline());
+        homeworkMapper.updateById(homework);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long homeworkId) {
-        // TODO 后端B：先删 t_homework_submit 再删 t_homework（加 @Transactional）
-        throw todo("删除作业");
+        Homework homework = requireHomework(homeworkId);
+        courseService.requireMyCourse(homework.getCourseId());
+
+        // 先删提交，再删作业，否则会留下孤儿数据
+        homeworkSubmitMapper.delete(Wrappers.<HomeworkSubmit>lambdaQuery()
+                .eq(HomeworkSubmit::getHomeworkId, homeworkId));
+        homeworkMapper.deleteById(homeworkId);
     }
 
     @Override
     public Map<String, Object> detail(Long homeworkId) {
-        // TODO 后端B：返回 Map.of("homework", homework, "mySubmit", submitOrNull)
-        throw todo("作业详情");
+        Homework homework = requireHomework(homeworkId);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("homework", homework);
+
+        HomeworkSubmit mySubmit = null;
+        if (!UserContext.isTeacher()) {
+            mySubmit = homeworkSubmitMapper.selectOne(Wrappers.<HomeworkSubmit>lambdaQuery()
+                    .eq(HomeworkSubmit::getHomeworkId, homeworkId)
+                    .eq(HomeworkSubmit::getStudentId, UserContext.userId()));
+        }
+        data.put("mySubmit", mySubmit);
+        return data;
     }
 
     @Override
     public void submit(Long homeworkId, SubmitForm form) {
-        // TODO 后端B：
-        //   1. 作业不存在 -> 404；LocalDateTime.now() 晚于 deadline -> BizException("作业已截止")
-        //   2. 按 (homeworkId, studentId) 查已有提交：有则 update，没有则 insert
-        //   3. 覆盖提交后 status 重置为 0，score / comment 清空
-        throw todo("提交作业");
+        HomeworkSubmitContext ctx = new HomeworkSubmitContext(
+                homeworkId, UserContext.userId(), form, LocalDateTime.now());
+        homeworkSubmitFlow.submit(ctx);
     }
 
     @Override
     public List<HomeworkSubmit> listSubmits(Long homeworkId) {
-        // TODO 后端B：校验作业归属 -> 查提交列表 -> 填 studentName
-        throw todo("提交列表");
+        Homework homework = requireHomework(homeworkId);
+        courseService.requireMyCourse(homework.getCourseId());
+
+        List<HomeworkSubmit> list = homeworkSubmitMapper.selectList(
+                Wrappers.<HomeworkSubmit>lambdaQuery()
+                        .eq(HomeworkSubmit::getHomeworkId, homeworkId)
+                        .orderByAsc(HomeworkSubmit::getStatus)
+                        .orderByDesc(HomeworkSubmit::getSubmittedAt));
+        if (list.isEmpty()) {
+            return list;
+        }
+
+        List<Long> studentIds = list.stream().map(HomeworkSubmit::getStudentId).distinct().toList();
+        Map<Long, String> nameMap = userMapper.selectBatchIds(studentIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getRealName, (a, b) -> a));
+        for (HomeworkSubmit submit : list) {
+            submit.setStudentName(nameMap.getOrDefault(submit.getStudentId(), "未知学生"));
+            submit.setHomeworkTitle(homework.getTitle());
+        }
+        return list;
     }
 
     @Override
     public void grade(Long submitId, GradeForm form) {
-        // TODO 后端B：校验该提交所属作业的课程归属 -> 写 score / comment / status=1 / gradedAt
-        throw todo("批改作业");
+        HomeworkSubmit submit = homeworkSubmitMapper.selectById(submitId);
+        if (submit == null) {
+            throw new BizException(404, "提交记录不存在");
+        }
+        Homework homework = requireHomework(submit.getHomeworkId());
+        courseService.requireMyCourse(homework.getCourseId());
+
+        submit.setScore(form.getScore());
+        submit.setComment(form.getComment());
+        submit.setStatus(1);
+        submit.setGradedAt(LocalDateTime.now());
+        homeworkSubmitMapper.updateById(submit);
     }
 
-    private BizException todo(String action) {
-        return new BizException(501, action + "接口尚未实现（负责人：后端B）");
+    private Homework requireHomework(Long homeworkId) {
+        Homework homework = homeworkMapper.selectById(homeworkId);
+        if (homework == null) {
+            throw new BizException(404, "作业不存在");
+        }
+        return homework;
     }
+
 }

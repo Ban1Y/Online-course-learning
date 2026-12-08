@@ -9,13 +9,23 @@ import com.example.course.common.UserContext;
 import com.example.course.dto.CourseForm;
 import com.example.course.entity.Course;
 import com.example.course.entity.Enroll;
+import com.example.course.entity.Homework;
+import com.example.course.entity.HomeworkSubmit;
 import com.example.course.entity.Lesson;
 import com.example.course.entity.Progress;
+import com.example.course.entity.Question;
+import com.example.course.entity.Quiz;
+import com.example.course.entity.QuizRecord;
 import com.example.course.entity.User;
 import com.example.course.mapper.CourseMapper;
 import com.example.course.mapper.EnrollMapper;
+import com.example.course.mapper.HomeworkMapper;
+import com.example.course.mapper.HomeworkSubmitMapper;
 import com.example.course.mapper.LessonMapper;
 import com.example.course.mapper.ProgressMapper;
+import com.example.course.mapper.QuestionMapper;
+import com.example.course.mapper.QuizMapper;
+import com.example.course.mapper.QuizRecordMapper;
 import com.example.course.mapper.UserMapper;
 import com.example.course.service.CourseService;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +47,11 @@ public class CourseServiceImpl implements CourseService {
     private final EnrollMapper enrollMapper;
     private final ProgressMapper progressMapper;
     private final UserMapper userMapper;
+    private final HomeworkMapper homeworkMapper;
+    private final HomeworkSubmitMapper homeworkSubmitMapper;
+    private final QuizMapper quizMapper;
+    private final QuestionMapper questionMapper;
+    private final QuizRecordMapper quizRecordMapper;
 
     @Override
     public PageResult<Course> page(String keyword, long page, long size) {
@@ -116,7 +131,24 @@ public class CourseServiceImpl implements CourseService {
         }
         lessonMapper.delete(Wrappers.<Lesson>lambdaQuery().eq(Lesson::getCourseId, courseId));
         enrollMapper.delete(Wrappers.<Enroll>lambdaQuery().eq(Enroll::getCourseId, courseId));
-        // TODO 后端B：作业 / 测试相关表也要在这里级联删除
+        // 作业：先删提交，再删作业（后端B 的作业表）
+        List<Long> homeworkIds = homeworkMapper.selectList(Wrappers.<Homework>lambdaQuery()
+                        .eq(Homework::getCourseId, courseId))
+                .stream().map(Homework::getId).toList();
+        if (!homeworkIds.isEmpty()) {
+            homeworkSubmitMapper.delete(Wrappers.<HomeworkSubmit>lambdaQuery()
+                    .in(HomeworkSubmit::getHomeworkId, homeworkIds));
+            homeworkMapper.delete(Wrappers.<Homework>lambdaQuery().eq(Homework::getCourseId, courseId));
+        }
+        // 测试：先删成绩、题目，再删测试（后端B 的测试表）
+        List<Long> quizIds = quizMapper.selectList(Wrappers.<Quiz>lambdaQuery()
+                        .eq(Quiz::getCourseId, courseId))
+                .stream().map(Quiz::getId).toList();
+        if (!quizIds.isEmpty()) {
+            quizRecordMapper.delete(Wrappers.<QuizRecord>lambdaQuery().in(QuizRecord::getQuizId, quizIds));
+            questionMapper.delete(Wrappers.<Question>lambdaQuery().in(Question::getQuizId, quizIds));
+            quizMapper.delete(Wrappers.<Quiz>lambdaQuery().eq(Quiz::getCourseId, courseId));
+        }
         courseMapper.deleteById(courseId);
     }
 
